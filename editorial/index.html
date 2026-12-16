@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#eae6dd">
+<title>符文图鉴 · 海斗符文小助手</title>
+<meta name="description" content="查符文、配方案、跟版本。一款装在微信里的小程序，扫一扫就能用。">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#eae6dd; --ink:#141210; --muted:#6d685f; --hair:rgba(20,18,16,.16);
+  --red:#c8452c; --black:#111010; --white:#f2efe8;
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--paper);color:var(--ink)}
+html{scroll-behavior:smooth}
+body{font-family:Inter,"Noto Serif SC",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;overflow-x:clip;cursor:none}
+@media(hover:none),(pointer:coarse){body{cursor:auto}}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--red);color:#fff}
+.u{--u:min(100vw/1440,1.333px)}
+
+/* ============ custom cursor ============ */
+.cursor{position:fixed;top:0;left:0;width:8px;height:8px;border-radius:50%;background:var(--red);
+  z-index:9999;pointer-events:none;transform:translate(-50%,-50%);opacity:0;
+  transition:width .25s var(--ease),height .25s var(--ease),background .25s,opacity .3s;mix-blend-mode:multiply}
+.cursor.ring{width:46px;height:46px;background:transparent;border:1px solid var(--red);opacity:.85}
+.cursor.active{width:64px;height:64px;background:rgba(200,69,44,.14);border:1px solid var(--red)}
+@media(hover:none),(pointer:coarse){.cursor{display:none}}
+
+/* ============ nav pill ============ */
+.nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:22px clamp(20px,4vw,57px);
+  display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.nav > *{pointer-events:auto}
+.pill{position:relative;display:flex;align-items:center;gap:4px;background:rgba(255,255,255,.55);
+  border:1px solid var(--hair);border-radius:100px;padding:5px;backdrop-filter:blur(12px)}
+.pill .slide{position:absolute;top:5px;left:5px;height:calc(100% - 10px);border-radius:100px;
+  background:var(--ink);transition:transform .4s var(--ease),width .4s var(--ease);z-index:0}
+.pill a{position:relative;z-index:1;font-size:12.5px;font-weight:500;padding:9px 17px;border-radius:100px;
+  color:var(--muted);transition:color .3s;white-space:nowrap}
+.pill a.on{color:var(--paper)}
+.pill a:not(.on):hover{color:var(--ink)}
+.nav-right{display:flex;align-items:center;gap:14px;font-size:11.5px;letter-spacing:.04em;color:var(--muted)}
+.btn-ink{background:var(--ink);color:var(--paper);border-radius:100px;padding:11px 20px;font-size:12.5px;
+  font-weight:500;transition:transform .3s var(--ease),background .3s;white-space:nowrap}
+.btn-ink:hover{transform:translateY(-2px);background:var(--red)}
+@media(max-width:760px){
+  .nav-right .date{display:none}
+  .btn-ink{padding:11px 15px;font-size:11.5px}
+  .hero h1{font-size:clamp(50px,13vw,66px);letter-spacing:-.05em}
+  .pill a{padding:9px 12px;font-size:11.5px}
+}
+
+/* ============ hero ============ */
+.hero{min-height:100vh;min-height:100dvh;padding:130px clamp(20px,4vw,57px) 0;position:relative;
+  display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:30px;position:relative;z-index:3}
+.eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:10px}
+.eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--red)}
+.hero h1{font-family:"Archivo","Noto Serif SC",sans-serif;font-weight:800;
+  font-size:clamp(76px,13.5vw,200px);line-height:.82;letter-spacing:-.06em;margin:0;
+  max-width:11ch;white-space:nowrap}
+.hero h1 .l{display:block;overflow:hidden}
+.hero h1 .l > span{display:block;transform:translateY(110%);animation:rise 1.05s var(--ease) forwards}
+.hero h1 .l:nth-child(2) > span{animation-delay:.11s}
+.hero h1 .stroke{color:transparent;-webkit-text-stroke:1.6px var(--ink)}
+.hero h1 .mark{color:var(--red);font-family:"Noto Serif SC",serif;font-weight:500;font-style:italic;
+  -webkit-text-stroke:0;letter-spacing:-.02em}
+@keyframes rise{to{transform:translateY(0)}}
+.hero-about{margin-top:34px;max-width:32ch;font-size:14.5px;line-height:1.65;color:var(--muted);
+  opacity:0;animation:fade .8s var(--ease) .6s forwards}
+@keyframes fade{to{opacity:1}}
+.hero-cta{display:inline-flex;align-items:center;gap:12px;margin-top:26px;background:var(--ink);color:var(--paper);
+  border-radius:100px;padding:13px 14px 13px 24px;font-size:13.5px;font-weight:500;
+  opacity:0;animation:fade .8s var(--ease) .75s forwards;transition:transform .3s var(--ease),background .3s}
+.hero-cta:hover{transform:translateY(-2px);background:var(--red)}
+.hero-cta .arw{width:28px;height:28px;border-radius:50%;background:var(--paper);color:var(--ink);
+  display:grid;place-items:center;font-size:14px;transition:transform .3s var(--ease)}
+.hero-cta:hover .arw{transform:rotate(45deg)}
+
+/* ============ rune matrix (signature) ============ */
+.rune-field{position:absolute;right:clamp(20px,5vw,80px);top:50%;transform:translateY(-48%);
+  width:min(42vw,520px);z-index:1;user-select:none}
+.rune-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+.rune{aspect-ratio:1;display:grid;place-items:center;border:1px solid var(--hair);
+  font-family:"Noto Serif SC",serif;font-size:clamp(15px,2vw,26px);font-weight:500;
+  color:var(--ink);opacity:.5;transition:color .25s,opacity .25s,background .25s,transform .35s var(--ease);
+  position:relative}
+.rune.lit{color:var(--paper);background:var(--red);opacity:1;transform:scale(1.08);z-index:2;
+  box-shadow:0 10px 24px rgba(200,69,44,.28)}
+.rune.seed{opacity:.9}
+.rune-cap{position:absolute;right:0;bottom:-26px;font-size:10.5px;letter-spacing:.16em;color:var(--muted);white-space:nowrap}
+@media(max-width:900px){
+  .rune-field{position:relative;right:auto;top:auto;transform:none;width:100%;margin:38px 0 30px}
+  .rune-grid{max-width:420px}
+}
+
+/* ============ ticker bar ============ */
+.ticker{margin-top:56px;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);
+  display:flex;justify-content:space-between;align-items:center;gap:24px;padding:15px 0;
+  font-family:"Archivo","Noto Serif SC",sans-serif;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;
+  position:relative;z-index:3}
+.ticker .mid{display:flex;align-items:center;gap:10px;color:var(--muted)}
+.ticker .mid .arw{width:24px;height:24px;border-radius:50%;border:1px solid var(--ink);display:grid;place-items:center;color:var(--ink)}
+.ticker .g{color:var(--muted)}
+
+/* ============ manifesto (black, scroll fill) ============ */
+.manifesto{background:var(--black);color:var(--white);padding:140px clamp(20px,7vw,120px);
+  min-height:80vh;display:flex;align-items:center}
+.manifesto-inner{max-width:1000px;margin:0 auto;width:100%}
+.manifesto .idx{font-size:11px;letter-spacing:.24em;color:#7a756c;margin-bottom:46px;display:block}
+.manifesto h2{font-family:"Archivo","Noto Serif SC",sans-serif;font-weight:600;
+  font-size:clamp(28px,4.4vw,60px);line-height:1.28;letter-spacing:-.035em;margin:0}
+.manifesto h2 .w{color:#4a4740;transition:color .18s linear}
+.manifesto h2 .w.on{color:var(--white)}
+.manifesto h2 .w.hl{color:#4a4740}
+.manifesto h2 .w.hl.on{color:var(--red)}
+.manifesto .sub{margin-top:48px;font-size:15px;line-height:1.7;color:#8b867c;max-width:46ch}
+
+/* ============ features (editorial numbered list) ============ */
+.features{padding:120px clamp(20px,4vw,57px)}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;
+  margin-bottom:60px}
+.sec-head h2{font-family:"Archivo","Noto Serif SC",sans-serif;font-weight:700;
+  font-size:clamp(38px,5.5vw,80px);line-height:.92;letter-spacing:-.05em;margin:18px 0 0}
+.sec-head aside{max-width:30ch;font-size:14px;line-height:1.65;color:var(--muted)}
+.feat-list{border-top:1px solid var(--hair)}
+.feat{display:grid;grid-template-columns:90px 1.1fr 1.4fr 40px;gap:24px;align-items:center;
+  padding:30px 0;border-bottom:1px solid var(--hair);transition:padding-left .4s var(--ease),background .3s}
+.feat:hover{padding-left:16px}
+.feat .fn{font-family:"Archivo",sans-serif;font-size:13px;letter-spacing:.1em;color:var(--red);font-weight:600}
+.feat h3{font-family:"Noto Serif SC",serif;font-weight:600;font-size:clamp(20px,2.4vw,32px);
+  margin:0;letter-spacing:-.01em}
+.feat p{font-size:13.5px;line-height:1.65;color:var(--muted);margin:0}
+.feat .g{width:22px;height:22px;border:1px solid var(--hair);border-radius:50%;display:grid;place-items:center;
+  color:var(--muted);font-size:12px;transition:background .3s,color .3s,transform .4s var(--ease)}
+.feat:hover .g{background:var(--red);color:#fff;border-color:var(--red);transform:rotate(45deg)}
+@media(max-width:760px){.feat{grid-template-columns:44px 1fr 24px;gap:14px}.feat p{grid-column:2/3}}
+
+/* ============ interface ============ */
+.showcase{padding:40px clamp(20px,4vw,57px) 120px}
+.showcase h2{font-family:"Archivo","Noto Serif SC",sans-serif;font-weight:700;
+  font-size:clamp(38px,5.5vw,80px);line-height:.92;letter-spacing:-.05em;margin:0 0 56px}
+.phone{max-width:420px;margin:0 auto;background:var(--black);border-radius:44px;padding:12px;
+  box-shadow:0 40px 100px rgba(20,18,16,.28)}
+.phone-screen{background:var(--paper);border-radius:34px;overflow:hidden;min-height:560px}
+.ps-head{padding:44px 24px 16px;display:flex;justify-content:space-between;align-items:center}
+.ps-head b{font-family:"Noto Serif SC",serif;font-size:20px}
+.ps-head span{font-size:11px;color:var(--muted);letter-spacing:.1em}
+.ps-tabs{display:flex;gap:20px;padding:0 24px 14px;border-bottom:1px solid var(--hair);font-size:12px;color:var(--muted)}
+.ps-tabs .on{color:var(--ink);font-weight:600;border-bottom:2px solid var(--red);padding-bottom:10px;margin-bottom:-15px}
+.ps-runes{padding:14px 16px}
+.ps-row{display:flex;align-items:center;gap:12px;padding:11px 10px;border-radius:12px;transition:background .25s}
+.ps-row:hover,.ps-row.on{background:rgba(200,69,44,.1)}
+.ps-b{width:36px;height:36px;border-radius:9px;border:1px solid var(--hair);display:grid;place-items:center;
+  font-family:"Noto Serif SC",serif;color:var(--red);font-size:15px}
+.ps-row .t{flex:1}.ps-row .t b{display:block;font-size:13.5px;font-weight:600}
+.ps-row .t small{font-size:11px;color:var(--muted)}
+.ps-row .tag{font-size:9.5px;letter-spacing:.08em;color:var(--red);border:1px solid rgba(200,69,44,.4);border-radius:100px;padding:3px 8px}
+
+/* ============ stats ============ */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--hair);
+  border:1px solid var(--hair);margin:0 clamp(20px,4vw,57px) 120px}
+.stat{background:var(--paper);padding:44px 32px}
+.stat .n{font-family:"Archivo",sans-serif;font-weight:600;font-size:clamp(44px,6vw,84px);line-height:1;letter-spacing:-.05em}
+.stat .n i{font-style:normal;color:var(--red)}
+.stat .l{font-size:12px;letter-spacing:.08em;color:var(--muted);margin-top:14px}
+@media(max-width:760px){.stats{grid-template-columns:1fr}}
+
+/* ============ scan CTA ============ */
+.scan{background:var(--red);color:#fff;padding:100px clamp(20px,4vw,57px);text-align:center}
+.scan h2{font-family:"Archivo","Noto Serif SC",sans-serif;font-weight:700;
+  font-size:clamp(44px,7vw,100px);line-height:.9;letter-spacing:-.05em;margin:22px 0}
+.scan p{max-width:40ch;margin:0 auto 40px;font-size:15px;line-height:1.7;opacity:.9}
+.qr{display:inline-block;background:#fff;border-radius:16px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.25)}
+.qr svg{width:160px;height:160px;display:block}
+.scan .cap{font-size:11.5px;letter-spacing:.14em;margin-top:16px;opacity:.85}
+
+/* ============ footer ============ */
+footer{padding:34px clamp(20px,4vw,57px);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  font-size:11.5px;letter-spacing:.06em;color:var(--muted)}
+
+/* reveal */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+  .hero h1 .l>span{transform:none}.hero-about,.hero-cta{opacity:1}
+  .reveal{opacity:1;transform:none}.manifesto h2 .w{color:var(--white)}
+}
+</style>
+</head>
+<body>
+
+<div class="cursor" aria-hidden="true"></div>
+
+<nav class="nav">
+  <div class="pill" id="pill">
+    <span class="slide" id="slide"></span>
+    <a href="#top" class="on">首页</a>
+    <a href="#features">功能</a>
+    <a href="#interface">界面</a>
+    <a href="#scan">扫码</a>
+  </div>
+  <div class="nav-right">
+    <span class="date">海斗符文 · 微信小程序</span>
+    <a href="#scan" class="btn-ink">扫码打开 ↗</a>
+  </div>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="hero u" id="top">
+  <div class="hero-top">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> 海斗符文小助手 · V12 版本</div>
+      <h1>
+        <span class="l"><span>把每一局，</span></span>
+        <span class="l"><span><span class="mark">配</span>到位<span class="stroke">。</span></span></span>
+      </h1>
+      <p class="hero-about">查符文、配方案、跟版本。一款装在微信里的小程序，扫一扫就能用。</p>
+      <a href="#scan" class="hero-cta">扫码打开小程序 <span class="arw">↗</span></a>
+    </div>
+  </div>
+
+  <div class="rune-field" id="runeField" aria-hidden="true">
+    <div class="rune-grid" id="runeGrid"></div>
+    <span class="rune-cap">移动光标 · 点亮符文</span>
+  </div>
+
+  <div class="ticker">
+    <span>符文图鉴 / RUNE INDEX</span>
+    <span class="mid">向下滚动 <span class="arw">↓</span></span>
+    <span class="g">01 — 05</span>
+  </div>
+</header>
+
+<!-- ============ MANIFESTO ============ -->
+<section class="manifesto" id="about">
+  <div class="manifesto-inner">
+    <span class="idx">// 我们相信</span>
+    <h2 id="manifestoText">一套符文，六个理由。查一个符文，配一套方案，跟一个版本——都在微信里完成，随手就能用。</h2>
+    <p class="sub">不堆功能，只做配符文这一件事。从查到存，几秒钟搞定。</p>
+  </div>
+</section>
+
+<!-- ============ FEATURES ============ -->
+<section class="features" id="features">
+  <div class="sec-head">
+    <div class="reveal">
+      <div class="eyebrow">// 功能 · CAPABILITIES</div>
+      <h2>六件事，<br>围绕配符文。</h2>
+    </div>
+    <aside class="reveal">从查一个符文，到存下一整套方案，都在微信里完成。</aside>
+  </div>
+  <div class="feat-list">
+    <div class="feat reveal"><span class="fn">01</span><h3>版本推荐</h3><p>选好角色和位置，给出这一版可用的搭配，跟着版本走。</p><span class="g">↗</span></div>
+    <div class="feat reveal"><span class="fn">02</span><h3>随手收藏</h3><p>配好的一套存进小程序，下次打开直接用，不会丢。</p><span class="g">↗</span></div>
+    <div class="feat reveal"><span class="fn">03</span><h3>版本同步</h3><p>符文数据随版本调整，列表里标出对应版本，永远用当前这一版。</p><span class="g">↗</span></div>
+    <div class="feat reveal"><span class="fn">04</span><h3>名称查找</h3><p>输入符文名或效果，几秒定位到条目，不用翻资料。</p><span class="g">↗</span></div>
+    <div class="feat reveal"><span class="fn">05</span><h3>开局速配</h3><p>对局开始前配好符文，不用临时翻找，进游戏就位。</p><span class="g">↗</span></div>
+    <div class="feat reveal"><span class="fn">06</span><h3>方案成册</h3><p>不同位置各存一套，按位置翻开就能看，井井有条。</p><span class="g">↗</span></div>
+  </div>
+</section>
+
+<!-- ============ INTERFACE ============ -->
+<section class="showcase" id="interface">
+  <div class="eyebrow">// 界面 · INTERFACE</div>
+  <h2 class="reveal" style="margin-top:18px">符文与方案，<br>同一个窗口。</h2>
+  <div class="phone reveal">
+    <div class="phone-screen">
+      <div class="ps-head"><b>符文图鉴</b><span>v12</span></div>
+      <div class="ps-tabs"><span class="on">符文图鉴</span><span>符文库</span><span>推荐</span></div>
+      <div class="ps-runes" id="psRunes">
+        <div class="ps-row on"><div class="ps-b">攻</div><div class="t"><b>强攻</b><small>普攻叠加伤害</small></div><span class="tag">可用</span></div>
+        <div class="ps-row"><div class="ps-b">迅</div><div class="t"><b>迅捷</b><small>提升移动速度</small></div><span class="tag">可用</span></div>
+        <div class="ps-row"><div class="ps-b">守</div><div class="t"><b>守护</b><small>增加生命上限</small></div><span class="tag">推荐</span></div>
+        <div class="ps-row"><div class="ps-b">专</div><div class="t"><b>专注</b><small>缩短技能冷却</small></div><span class="tag">可用</span></div>
+        <div class="ps-row"><div class="ps-b">生</div><div class="t"><b>生机</b><small>脱战回复生命</small></div><span class="tag">已存</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STATS ============ -->
+<div class="stats">
+  <div class="stat reveal"><div class="n"><span data-count="6">0</span><i>+</i></div><div class="l">核心功能 / FEATURES</div></div>
+  <div class="stat reveal"><div class="n"><span data-count="120">0</span><i>%</i></div><div class="l">微信内直接运行 / IN-WECHAT</div></div>
+  <div class="stat reveal"><div class="n">V<span data-count="12">0</span></div><div class="l">当前符文版本 / VERSION</div></div>
+</div>
+
+<!-- ============ SCAN ============ -->
+<section class="scan" id="scan">
+  <div class="eyebrow" style="justify-content:center;color:rgba(255,255,255,.75)">// 开始使用 · GET STARTED</div>
+  <h2>在微信里打开，<br>不用安装。</h2>
+  <p>海斗符文小助手是一款微信小程序。用手机扫一扫直接进入，功能都在微信里运行。这个网页只做功能展示，不能在这里配符文。</p>
+  <div class="qr"><svg viewBox="0 0 21 21" shape-rendering="crispEdges" id="qrSvg" aria-label="小程序码占位"></svg></div>
+  <div class="cap">小程序码 · 扫码打开 · 桌面端敬请期待</div>
+</section>
+
+<footer>
+  <span>符文图鉴 · 海斗符文小助手</span>
+  <span>© 2026 · 一款装在微信里的小程序</span>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
