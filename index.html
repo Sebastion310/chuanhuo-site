@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#07090c">
+<title>符文图鉴 · 海斗符文小助手</title>
+<meta name="description" content="查符文、配方案、跟版本。一款装在微信里的小程序，扫一扫就能用。">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@300;400;500;600&family=Noto+Serif+SC:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07090c; --ink:#eef0ee; --muted:#8d9398; --line:rgba(238,240,238,.12);
+  --accent:#c9a86a; --accent-soft:rgba(201,168,106,.5);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
+html{scroll-behavior:smooth}
+body{
+  font-family:Inter,"Noto Serif SC",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  overflow-x:clip;cursor:default;
+}
+::selection{background:rgba(201,168,106,.3);color:#fff}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+
+/* ============ WebGL canvas ============ */
+#gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;pointer-events:none}
+#gl.fallback{display:none}
+.no-webgl #gl{display:none}
+
+/* grain + vignette overlays */
+.grain{position:fixed;inset:-50%;z-index:2;pointer-events:none;opacity:.06;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain 8s steps(10) infinite}
+@keyframes grain{0%,100%{transform:translate(0,0)}20%{transform:translate(-5%,3%)}40%{transform:translate(4%,-4%)}60%{transform:translate(-3%,-3%)}80%{transform:translate(5%,4%)}}
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 45%,transparent 30%,rgba(7,9,12,.55) 78%,rgba(7,9,12,.9) 100%)}
+
+/* ============ custom cursor ============ */
+.cursor{position:fixed;top:0;left:0;width:10px;height:10px;border-radius:50%;
+  background:var(--accent);z-index:9999;pointer-events:none;mix-blend-mode:screen;
+  transform:translate(-50%,-50%);transition:width .25s var(--ease),height .25s var(--ease),background .25s;opacity:0}
+.cursor.ring{width:44px;height:44px;background:transparent;border:1px solid var(--accent-soft);opacity:.8}
+.cursor.hide{opacity:0!important}
+@media(hover:none),(pointer:coarse){.cursor{display:none}}
+
+/* ============ nav ============ */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;
+  padding:22px clamp(22px,5vw,64px);mix-blend-mode:difference}
+.brand{display:flex;align-items:center;gap:12px;font-size:14px;letter-spacing:.02em;font-weight:500}
+.brand .mark{width:22px;height:22px;position:relative}
+.brand .mark::before,.brand .mark::after{content:"";position:absolute;inset:0;border:1px solid var(--ink)}
+.brand .mark::before{transform:rotate(45deg) scale(.62)}
+.brand .mark::after{transform:rotate(0) scale(.9);opacity:.4}
+.nav-links{display:flex;gap:clamp(20px,3vw,40px);font-size:12.5px;letter-spacing:.04em}
+.nav-links a{opacity:.65;transition:opacity .3s;position:relative}
+.nav-links a:hover{opacity:1}
+.nav-links a::after{content:"";position:absolute;left:0;bottom:-5px;width:0;height:1px;background:currentColor;transition:width .35s var(--ease)}
+.nav-links a:hover::after{width:100%}
+.nav-cta{border:1px solid rgba(255,255,255,.5);border-radius:100px;padding:9px 18px;font-size:12.5px;transition:background .3s,color .3s}
+.nav-cta:hover{background:#fff;color:#000}
+@media(max-width:720px){.nav-links{display:none}}
+
+/* ============ shared ============ */
+.section{position:relative;z-index:5}
+.eyebrow{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--accent);display:flex;align-items:center;gap:14px}
+.eyebrow::before{content:"";width:28px;height:1px;background:var(--accent)}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+
+/* ============ hero ============ */
+.hero{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;
+  padding:120px clamp(22px,5vw,64px) 60px;position:relative;z-index:5}
+.hero-inner{max-width:1440px;margin:0 auto;width:100%;display:grid;grid-template-columns:1fr;align-items:center}
+.hero-copy{max-width:640px}
+.hero h1{font-family:"Cormorant Garamond","Noto Serif SC",serif;font-weight:500;
+  font-size:clamp(58px,8.2vw,128px);line-height:.88;letter-spacing:-.03em;margin:26px 0 0}
+.hero h1 .line{display:block;overflow:hidden}
+.hero h1 .line > span{display:block;transform:translateY(110%);animation:riseIn 1.1s var(--ease) forwards}
+.hero h1 .line:nth-child(2) > span{animation-delay:.12s}
+.hero h1 em{font-style:italic;color:var(--accent)}
+@keyframes riseIn{to{transform:translateY(0)}}
+.hero-sub{margin:30px 0 0;max-width:27rem;font-size:clamp(15px,1.4vw,17px);line-height:1.65;
+  color:var(--muted);opacity:0;animation:fadeUp .9s var(--ease) .55s forwards}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.hero-actions{display:flex;align-items:center;gap:22px;margin-top:40px;opacity:0;animation:fadeUp .9s var(--ease) .75s forwards;flex-wrap:wrap}
+.btn-primary{display:inline-flex;align-items:center;gap:14px;background:var(--ink);color:var(--bg);
+  border-radius:100px;padding:14px 16px 14px 26px;font-size:14px;font-weight:500;
+  transition:transform .35s var(--ease),box-shadow .35s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(201,168,106,.25)}
+.btn-primary .ico{width:30px;height:30px;border-radius:50%;background:var(--bg);color:var(--ink);display:grid;place-items:center;font-size:15px;transition:transform .35s var(--ease)}
+.btn-primary:hover .ico{transform:translateX(3px)}
+.btn-ghost{font-size:14px;color:var(--muted);display:inline-flex;align-items:center;gap:9px;transition:color .3s}
+.btn-ghost:hover{color:var(--ink)}
+.btn-ghost .dot{width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.hero-hint{position:absolute;bottom:34px;left:clamp(22px,5vw,64px);font-size:10.5px;letter-spacing:.2em;
+  color:var(--muted);opacity:.6;display:flex;align-items:center;gap:10px;z-index:6}
+.hero-hint .mouse{width:16px;height:26px;border:1px solid var(--muted);border-radius:10px;position:relative}
+.hero-hint .mouse::after{content:"";position:absolute;top:5px;left:50%;width:2px;height:6px;background:var(--muted);transform:translateX(-50%);animation:wheel 1.6s ease-in-out infinite}
+@keyframes wheel{0%,100%{opacity:.3;transform:translate(-50%,0)}50%{opacity:1;transform:translate(-50%,6px)}}
+.scroll-index{position:absolute;right:clamp(22px,5vw,64px);bottom:34px;font-size:11px;letter-spacing:.2em;color:var(--muted);opacity:.5;z-index:6}
+
+/* the interactive crystal sits to the right; on mobile it's a backdrop */
+.crystal-note{position:absolute;right:clamp(22px,6vw,90px);top:50%;transform:translateY(-50%);
+  font-size:10px;letter-spacing:.22em;color:var(--muted);opacity:.45;text-align:right;line-height:2;z-index:6;pointer-events:none}
+.crystal-note b{color:var(--accent);font-weight:500}
+@media(hover:none),(pointer:coarse){.crystal-note{display:none}}
+
+/* ============ intro statement ============ */
+.statement{min-height:78vh;display:flex;align-items:center;padding:100px clamp(22px,5vw,64px)}
+.statement-inner{max-width:1440px;margin:0 auto;width:100%}
+.statement h2{font-family:"Cormorant Garamond","Noto Serif SC",serif;font-weight:400;
+  font-size:clamp(34px,5vw,72px);line-height:1.12;letter-spacing:-.02em;max-width:20ch}
+.statement h2 em{font-style:italic;color:var(--accent)}
+.statement .idx{font-size:11px;letter-spacing:.25em;color:var(--muted);margin-bottom:40px;display:block}
+
+/* ============ features ============ */
+.features{padding:60px clamp(22px,5vw,64px) 120px}
+.features-inner{max-width:1440px;margin:0 auto}
+.feat-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:64px;gap:30px;flex-wrap:wrap}
+.feat-head h2{font-family:"Cormorant Garamond","Noto Serif SC",serif;font-weight:400;
+  font-size:clamp(38px,5vw,68px);line-height:.98;letter-spacing:-.025em;margin:22px 0 0}
+.feat-head p{color:var(--muted);font-size:15px;line-height:1.6;max-width:30ch}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+.feat{padding:38px 32px 42px;background:rgba(10,12,15,.72);backdrop-filter:blur(18px);
+  position:relative;transition:background .4s}
+.feat:hover{background:rgba(20,23,28,.85)}
+.feat .num{font-size:11px;letter-spacing:.15em;color:var(--accent);font-variant-numeric:tabular-nums}
+.feat h3{font-family:"Cormorant Garamond","Noto Serif SC",serif;font-weight:500;font-size:26px;margin:40px 0 12px;letter-spacing:-.01em}
+.feat p{font-size:14px;line-height:1.65;color:var(--muted);margin:0}
+.feat .glyph{position:absolute;top:30px;right:30px;width:26px;height:26px;opacity:.5;transition:transform .5s var(--ease),opacity .3s}
+.feat:hover .glyph{transform:rotate(90deg);opacity:1}
+@media(max-width:900px){.feat-grid{grid-template-columns:1fr}}
+
+/* ============ interface showcase ============ */
+.showcase{padding:80px clamp(22px,5vw,64px) 120px}
+.showcase-inner{max-width:1440px;margin:0 auto}
+.showcase h2{font-family:"Cormorant Garamond","Noto Serif SC",serif;font-weight:400;
+  font-size:clamp(38px,5vw,68px);line-height:.98;letter-spacing:-.025em;margin:22px 0 56px}
+.ui-panel{max-width:960px;border:1px solid var(--line);border-radius:20px;overflow:hidden;
+  background:rgba(12,14,18,.78);backdrop-filter:blur(24px);box-shadow:0 40px 120px rgba(0,0,0,.5)}
+.ui-bar{height:52px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 22px;gap:8px}
+.ui-bar i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.18)}
+.ui-tabs{display:flex;gap:26px;padding:18px 26px 0;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line)}
+.ui-tabs span{padding-bottom:14px;position:relative}
+.ui-tabs span.on{color:var(--ink)}
+.ui-tabs span.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:var(--accent)}
+.ui-body{display:grid;grid-template-columns:1fr 1fr;min-height:380px}
+.rune-list{padding:24px 20px;border-right:1px solid var(--line)}
+.rune-row{display:flex;align-items:center;gap:14px;padding:13px 12px;border-radius:10px;transition:background .3s,border .3s;border:1px solid transparent;cursor:pointer}
+.rune-row:hover,.rune-row.on{background:rgba(201,168,106,.08);border-color:rgba(201,168,106,.25)}
+.rune-badge{width:34px;height:34px;flex:none;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;
+  font-family:"Noto Serif SC",serif;font-size:15px;color:var(--accent)}
+.rune-row .rn{flex:1}
+.rune-row .rn b{display:block;font-weight:500;font-size:14px}
+.rune-row .rn small{font-size:11.5px;color:var(--muted)}
+.rune-row .tag{font-size:10px;letter-spacing:.08em;color:var(--accent);border:1px solid rgba(201,168,106,.3);border-radius:100px;padding:3px 9px}
+.slot-panel{padding:26px}
+.slot-panel h4{font-size:12px;letter-spacing:.1em;color:var(--muted);margin:0 0 22px;font-weight:500}
+.slot{display:flex;align-items:center;gap:13px;padding:13px 0;border-bottom:1px solid var(--line)}
+.slot .s-ic{width:30px;height:30px;border-radius:50%;border:1px solid rgba(201,168,106,.4);display:grid;place-items:center;color:var(--accent);font-size:12px}
+.slot .s-name{flex:1;font-size:13.5px}
+.slot .s-role{font-size:11px;color:var(--muted)}
+.slot-panel .ver{margin-top:20px;font-size:11px;letter-spacing:.12em;color:var(--accent)}
+@media(max-width:720px){.ui-body{grid-template-columns:1fr}.rune-list{border-right:none;border-bottom:1px solid var(--line)}}
+
+/* ============ steps ============ */
+.steps{padding:60px clamp(22px,5vw,64px) 130px}
+.steps-inner{max-width:1440px;margin:0 auto}
+.steps h2{font-family:"Cormorant Garamond","Noto Serif SC",serif;font-weight:400;font-size:clamp(38px,5vw,68px);letter-spacing:-.025em;margin:22px 0 64px}
+.step-row{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+.step .n{font-family:"Cormorant Garamond",serif;font-size:56px;font-style:italic;color:var(--accent);line-height:1}
+.step h3{font-size:19px;font-weight:500;margin:20px 0 10px}
+.step p{font-size:14px;line-height:1.65;color:var(--muted);margin:0}
+@media(max-width:900px){.step-row{grid-template-columns:1fr;gap:36px}}
+
+/* ============ CTA / scan ============ */
+.cta{min-height:90vh;display:flex;align-items:center;justify-content:center;text-align:center;
+  padding:100px clamp(22px,5vw,64px);position:relative}
+.cta-inner{max-width:720px;margin:0 auto}
+.cta h2{font-family:"Cormorant Garamond","Noto Serif SC",serif;font-weight:400;
+  font-size:clamp(46px,7vw,96px);line-height:.95;letter-spacing:-.03em;margin:26px 0}
+.cta h2 em{font-style:italic;color:var(--accent)}
+.cta p{color:var(--muted);font-size:16px;line-height:1.7;max-width:34rem;margin:0 auto 44px}
+.qr-wrap{display:inline-flex;flex-direction:column;align-items:center;gap:18px}
+.qr{border:1px solid var(--line);padding:16px;background:rgba(255,255,255,.96);border-radius:16px;
+  box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.qr svg{width:168px;height:168px;display:block}
+.qr-cap{font-size:12px;letter-spacing:.1em;color:var(--muted)}
+.note{font-size:11.5px;color:var(--muted);opacity:.7;margin-top:30px;line-height:1.9}
+
+/* ============ footer ============ */
+footer{border-top:1px solid var(--line);padding:36px clamp(22px,5vw,64px);display:flex;
+  justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;position:relative;z-index:5;
+  font-size:11.5px;letter-spacing:.06em;color:var(--muted)}
+footer .f-brand{display:flex;align-items:center;gap:10px;color:var(--ink)}
+
+/* ============ fallback scene (no WebGL) — CSS 3D faceted crystal ============ */
+.fallback-orb{position:fixed;right:8%;top:50%;transform:translateY(-50%);width:min(38vw,460px);aspect-ratio:1;
+  z-index:0;pointer-events:none;perspective:1000px;opacity:1}
+.fallback-orb .stage{position:absolute;inset:0;transform-style:preserve-3d;
+  transform:rotateX(var(--rx,-10deg)) rotateY(var(--ry,20deg));
+  transition:transform .6s cubic-bezier(.22,1,.36,1)}
+.fallback-orb .spin{position:absolute;inset:0;transform-style:preserve-3d;animation:gemspin 30s linear infinite}
+@keyframes gemspin{to{transform:rotateY(360deg)}}
+/* a crisp octahedron-like gem: triangular faces meeting at top & bottom apex */
+.fallback-orb .facet{position:absolute;left:50%;top:50%;width:52%;height:52%;
+  margin-left:-26%;margin-top:-26%;transform-style:preserve-3d;
+  clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);
+  background:linear-gradient(150deg,rgba(226,200,150,.34),rgba(90,74,52,.14) 48%,rgba(120,145,175,.1));
+  border:0}
+.fallback-orb .facet::after{content:"";position:absolute;inset:0;
+  clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);
+  background:linear-gradient(150deg,rgba(255,235,190,.16),transparent 40%)}
+.fallback-orb .f1{transform:rotateY(0deg) translateZ(58px)}
+.fallback-orb .f2{transform:rotateY(45deg) translateZ(58px);filter:brightness(.82)}
+.fallback-orb .f3{transform:rotateY(90deg) translateZ(58px);filter:brightness(1.15)}
+.fallback-orb .f4{transform:rotateY(135deg) translateZ(58px);filter:brightness(.7)}
+.fallback-orb .f5{transform:rotateY(180deg) translateZ(58px);filter:brightness(.9)}
+.fallback-orb .f6{transform:rotateY(225deg) translateZ(58px);filter:brightness(1.2)}
+.fallback-orb .f7{transform:rotateY(270deg) translateZ(58px);filter:brightness(.75)}
+.fallback-orb .f8{transform:rotateY(315deg) translateZ(58px);filter:brightness(1.05)}
+.fallback-orb .halo{position:absolute;inset:26%;border-radius:50%;
+  background:radial-gradient(circle,rgba(226,200,150,.32),transparent 60%);filter:blur(26px)}
+.fallback-orb .ring{position:absolute;inset:6%;border:1px solid rgba(201,168,106,.2);border-radius:50%;
+  transform:rotateX(74deg)}
+.fallback-orb .ring:nth-of-type(2){inset:16%;border-color:rgba(201,168,106,.1);transform:rotateY(72deg) rotateX(10deg)}
+@keyframes spin{to{transform:rotateX(74deg) rotateZ(360deg)}}
+@media(max-width:720px){.fallback-orb{right:-20%;top:40%;width:96vw;opacity:.6}}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  .reveal{opacity:1;transform:none}
+  .hero h1 .line>span{transform:none}
+  .hero-sub,.hero-actions{opacity:1}
+}
+</style>
+</head>
+<body class="loading">
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="vignette"></div>
+<div class="grain"></div>
+<div class="cursor" aria-hidden="true"></div>
+
+<nav>
+  <div class="brand"><span class="mark" aria-hidden="true"></span><span>符文图鉴</span></div>
+  <div class="nav-links">
+    <a href="#features">功能</a>
+    <a href="#interface">界面</a>
+    <a href="#steps">使用</a>
+    <a href="#scan">扫码打开</a>
+  </div>
+  <a href="#scan" class="nav-cta">扫码打开</a>
+</nav>
+
+<!-- ============ HERO ============ -->
+<header class="hero section" id="top">
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <div class="eyebrow">海斗符文小助手 · 微信小程序</div>
+      <h1>
+        <span class="line"><span>把每一局，</span></span>
+        <span class="line"><span><em>配到位。</em></span></span>
+      </h1>
+      <p class="hero-sub">查符文、配方案、跟版本。<br>一款装在微信里的小程序，扫一扫就能用。</p>
+      <div class="hero-actions">
+        <a href="#scan" class="btn-primary">扫码打开小程序 <span class="ico" aria-hidden="true">↗</span></a>
+        <a href="#features" class="btn-ghost"><span class="dot"></span> 看看功能</a>
+      </div>
+    </div>
+  </div>
+  <div class="crystal-note">移动光标 · 触碰符文<br><b>DRAG TO TURN</b></div>
+  <div class="hero-hint"><span class="mouse"></span> 向下滚动探索</div>
+  <div class="scroll-index">01 / 05</div>
+</header>
+
+<!-- ============ STATEMENT ============ -->
+<section class="statement section">
+  <div class="statement-inner">
+    <span class="idx reveal">// 关于</span>
+    <h2 class="reveal">一套符文，<br><em>六个理由。</em></h2>
+  </div>
+</section>
+
+<!-- ============ FEATURES ============ -->
+<section class="features section" id="features">
+  <div class="features-inner">
+    <div class="feat-head">
+      <div class="reveal">
+        <div class="eyebrow">// 功能</div>
+        <h2>六件事，<br>围绕配符文。</h2>
+      </div>
+      <p class="reveal">从查一个符文，到存下一整套方案，都在微信里完成。</p>
+    </div>
+    <div class="feat-grid">
+      <article class="feat reveal"><span class="num">01</span>
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="#c9a86a" stroke-width="1.2"><path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19"/></svg>
+        <h3>版本推荐</h3><p>选好角色和位置，给出这一版可用的搭配，跟着版本走。</p></article>
+      <article class="feat reveal"><span class="num">02</span>
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="#c9a86a" stroke-width="1.2"><path d="M5 3h14v18l-7-4-7 4z"/></svg>
+        <h3>随手收藏</h3><p>配好的一套存进小程序，下次打开直接用，不会丢。</p></article>
+      <article class="feat reveal"><span class="num">03</span>
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="#c9a86a" stroke-width="1.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <h3>版本同步</h3><p>符文数据随版本调整，列表里标出对应版本，永远用当前这一版。</p></article>
+      <article class="feat reveal"><span class="num">04</span>
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="#c9a86a" stroke-width="1.2"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg>
+        <h3>名称查找</h3><p>输入符文名或效果，几秒定位到条目，不用翻资料。</p></article>
+      <article class="feat reveal"><span class="num">05</span>
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="#c9a86a" stroke-width="1.2"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>
+        <h3>开局速配</h3><p>对局开始前配好符文，不用临时翻找，进游戏就位。</p></article>
+      <article class="feat reveal"><span class="num">06</span>
+        <svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="#c9a86a" stroke-width="1.2"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>
+        <h3>方案成册</h3><p>不同位置各存一套，按位置翻开就能看，井井有条。</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ INTERFACE ============ -->
+<section class="showcase section" id="interface">
+  <div class="showcase-inner">
+    <div class="eyebrow reveal">// 界面</div>
+    <h2 class="reveal">符文与方案，<br>同一个窗口。</h2>
+    <div class="ui-panel reveal">
+      <div class="ui-bar"><i></i><i></i><i></i></div>
+      <div class="ui-tabs"><span class="on">符文图鉴</span><span>符文库</span><span>推荐</span></div>
+      <div class="ui-body">
+        <div class="rune-list">
+          <div class="rune-row on"><div class="rune-badge">攻</div><div class="rn"><b>强攻</b><small>普攻叠加伤害</small></div><span class="tag">可用</span></div>
+          <div class="rune-row"><div class="rune-badge">迅</div><div class="rn"><b>迅捷</b><small>提升移动速度</small></div><span class="tag">可用</span></div>
+          <div class="rune-row"><div class="rune-badge">守</div><div class="rn"><b>守护</b><small>增加生命上限</small></div><span class="tag">推荐</span></div>
+          <div class="rune-row"><div class="rune-badge">专</div><div class="rn"><b>专注</b><small>缩短技能冷却</small></div><span class="tag">可用</span></div>
+          <div class="rune-row"><div class="rune-badge">生</div><div class="rn"><b>生机</b><small>脱战回复生命</small></div><span class="tag">已存</span></div>
+          <div class="rune-row"><div class="rune-badge">破</div><div class="rn"><b>破甲</b><small>无视部分护甲</small></div><span class="tag">可用</span></div>
+        </div>
+        <div class="slot-panel">
+          <h4>打野 · 速攻</h4>
+          <div class="slot"><span class="s-ic">主</span><span class="s-name">强攻</span><span class="s-role">主符文</span></div>
+          <div class="slot"><span class="s-ic">副</span><span class="s-name">迅捷</span><span class="s-role">副符文</span></div>
+          <div class="slot"><span class="s-ic">防</span><span class="s-name">守护</span><span class="s-role">防御</span></div>
+          <div class="slot"><span class="s-ic">冷</span><span class="s-name">专注</span><span class="s-role">冷却</span></div>
+          <div class="slot"><span class="s-ic">续</span><span class="s-name">生机</span><span class="s-role">续航</span></div>
+          <div class="ver">3 / 4 已选 · v12</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STEPS ============ -->
+<section class="steps section" id="steps">
+  <div class="steps-inner">
+    <div class="eyebrow reveal">// 使用</div>
+    <h2 class="reveal">三步，配好一套符文。</h2>
+    <div class="step-row">
+      <div class="step reveal"><div class="n">01</div><h3>选角色和位置</h3><p>在小程序里选好你要玩的角色与位置，工具就知道该给什么建议。</p></div>
+      <div class="step reveal"><div class="n">02</div><h3>看推荐符文</h3><p>工具列出这一版可用的主副符文，点一下就能看效果说明。</p></div>
+      <div class="step reveal"><div class="n">03</div><h3>存进我的方案</h3><p>把这一套保存下来，下次打开还在，换位置再存一套。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CTA ============ -->
+<section class="cta section" id="scan">
+  <div class="cta-inner">
+    <div class="eyebrow reveal" style="justify-content:center">// 开始使用</div>
+    <h2 class="reveal">在微信里打开，<br><em>不用安装。</em></h2>
+    <p class="reveal">海斗符文小助手是一款微信小程序。用手机扫一扫直接进入，功能都在微信里运行。这个网页只做功能展示，不能在这里配符文。</p>
+    <div class="reveal qr-wrap">
+      <div class="qr" id="qrcode" aria-label="小程序码占位，请替换为真实小程序码">
+        <svg viewBox="0 0 21 21" shape-rendering="crispEdges" aria-hidden="true" id="qr-svg"></svg>
+      </div>
+      <span class="qr-cap">小程序码 · 扫码打开</span>
+    </div>
+    <p class="note">桌面端版本正在准备中，敬请期待。</p>
+  </div>
+</section>
+
+<footer>
+  <div class="f-brand"><span class="mark" style="width:16px;height:16px;position:relative;display:inline-block"><span style="position:absolute;inset:0;border:1px solid var(--ink);transform:rotate(45deg) scale(.62)"></span></span> 符文图鉴 · 海斗符文小助手</div>
+  <div>© 2026 · 一款装在微信里的小程序</div>
+</footer>
+
+<script src="three.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
