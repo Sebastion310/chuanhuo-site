@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07080b">
+<title>大元素使 · 海斗符文小助手</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&family=Noto+Serif+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="el-light">
+<!-- 粒子与噪点层 -->
+<canvas id="particles"></canvas>
+<div class="grain"></div>
+<div class="vignette"></div>
+
+<!-- 自定义光标 -->
+<div class="cursor" id="cursor"><span class="cursor-dot"></span><span class="cursor-ring"></span></div>
+
+<!-- 顶部导航 -->
+<header class="nav">
+  <a class="brand" href="#top">
+    <span class="brand-mark">✦</span>
+    <span class="brand-txt">海斗符文小助手<small>Elementalist Edition</small></span>
+  </a>
+  <nav class="nav-links">
+    <a href="#about">关于</a><a href="#features">元素</a><a href="#interface">界面</a>
+  </nav>
+  <a href="#qr" class="nav-cta"><span>扫码打开</span><i>↗</i></a>
+</header>
+
+<main id="top">
+  <!-- ============ HERO ============ -->
+  <section class="hero" id="hero">
+    <div class="hero-glow"></div>
+    <div class="hero-rings">
+      <svg viewBox="0 0 600 600" class="ringsvg" aria-hidden="true">
+        <defs>
+          <path id="circlePath" d="M300,300 m-232,0 a232,232 0 1,1 464,0 a232,232 0 1,1 -464,0"/>
+        </defs>
+        <circle cx="300" cy="300" r="232" class="ring-1"/>
+        <circle cx="300" cy="300" r="196" class="ring-2"/>
+        <circle cx="300" cy="300" r="272" class="ring-3"/>
+        <text class="ring-text"><textPath href="#circlePath" startOffset="0%">ELEMENTALIST · LUX · 元素之力 · 光与暗的交织 · ELEMENTALIST · LUX · </textPath></text>
+      </svg>
+    </div>
+
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span>海斗符文小助手 · 微信小程序</p>
+        <h1>
+          <span class="line">把每一局，</span>
+          <span class="line"><em id="heroWord">配到位</em><span class="punct">。</span></span>
+        </h1>
+        <p class="hero-sub">查符文、配方案、跟版本。<br>一款装在微信里的小程序，扫一扫就能用。</p>
+        <div class="hero-actions">
+          <a href="#qr" class="btn-primary"><span>扫码打开小程序</span><i>↗</i></a>
+          <a href="#features" class="btn-text">看看元素 <span>↓</span></a>
+        </div>
+        <div class="hero-hint"><span class="hint-mouse"></span><span class="hint-desktop">移动光标 · 切换元素形态</span><span class="hint-touch">点击底部元素 · 切换形态</span></div>
+      </div>
+
+      <!-- 立绘主体 -->
+      <div class="hero-figure" id="figure">
+        <div class="figure-aura"></div>
+        <div class="figure-floor"></div>
+        <img src="lux.webp" alt="大元素使拉克丝" class="figure-img" id="figureImg" draggable="false">
+      </div>
+    </div>
+
+    <!-- 元素切换器 -->
+    <div class="element-switch" id="elementSwitch">
+      <div class="switch-label">选择元素形态 <span>—</span> <b id="curELabel">光</b></div>
+      <div class="switch-row" id="switchRow"></div>
+    </div>
+
+    <a href="#about" class="scroll-cue"><span>SCROLL</span><i></i></a>
+  </section>
+
+  <!-- ============ 元素叙事 ============ -->
+  <section class="manifesto" id="about">
+    <div class="manifesto-inner">
+      <p class="sec-tag">// 关于 ELEMENTALIST</p>
+      <h2 class="reveal-text">一套符文，<br><span class="accent-word">九种</span>可能。</h2>
+      <p class="manifesto-desc">就像大元素使能自由切换形态，<br>你的每一套符文，也该随版本、随对手、随打法而变。</p>
+    </div>
+  </section>
+
+  <!-- ============ 功能 ============ -->
+  <section class="features" id="features">
+    <div class="features-head">
+      <p class="sec-tag">// 功能 SIX THINGS</p>
+      <h2>六件事，<br>围绕配符文。</h2>
+      <p>从查一个符文，到存下一整套方案，都在微信里完成。</p>
+    </div>
+    <div class="feature-grid">
+      <div class="feature-card"><span class="fnum">01</span><div class="ficon">✧</div><h3>版本推荐</h3><p>选好角色和位置，给出这一版可用的搭配，跟着版本走。</p></div>
+      <div class="feature-card"><span class="fnum">02</span><div class="ficon">✦</div><h3>随手收藏</h3><p>配好的一套存进小程序，下次打开直接用，不会丢。</p></div>
+      <div class="feature-card"><span class="fnum">03</span><div class="ficon">❋</div><h3>版本同步</h3><p>符文数据随版本调整，列表里标出对应版本，永远用当前这一版。</p></div>
+      <div class="feature-card"><span class="fnum">04</span><div class="ficon">✺</div><h3>名称查找</h3><p>输入符文名或效果，几秒定位到条目，不用翻资料。</p></div>
+      <div class="feature-card"><span class="fnum">05</span><div class="ficon">✵</div><h3>开局速配</h3><p>对局开始前配好符文，不用临时翻找，进游戏就位。</p></div>
+      <div class="feature-card"><span class="fnum">06</span><div class="ficon">✶</div><h3>方案成册</h3><p>不同位置各存一套，按位置翻开就能看，井井有条。</p></div>
+    </div>
+  </section>
+
+  <!-- ============ 界面 ============ -->
+  <section class="interface" id="interface">
+    <div class="iface-copy">
+      <p class="sec-tag">// 界面 INTERFACE</p>
+      <h2>符文与方案，<br>同一个窗口。</h2>
+      <p>干净、清晰、不打断思路。<br>把注意力留给对局本身。</p>
+      <a href="#qr" class="btn-primary"><span>立即体验</span><i>↗</i></a>
+    </div>
+    <div class="phone-mock">
+      <div class="phone-notch"></div>
+      <div class="phone-screen">
+        <div class="ph-head"><span class="ph-title">符文图鉴</span><span class="ph-dots">•••</span></div>
+        <div class="ph-tabs"><span class="on">推荐</span><span>攻</span><span>守</span><span>专</span></div>
+        <div class="ph-list">
+          <div class="ph-item"><span class="ph-badge atk">强</span><div><b>强攻</b><small>普攻叠加伤害</small></div><em>可用</em></div>
+          <div class="ph-item"><span class="ph-badge spd">迅</span><div><b>迅捷</b><small>提升移动速度</small></div><em>可用</em></div>
+          <div class="ph-item"><span class="ph-badge def">守</span><div><b>守护</b><small>增加生命上限</small></div><em>可用</em></div>
+          <div class="ph-item"><span class="ph-badge spe">专</span><div><b>专注</b><small>强化技能命中</small></div><em>可用</em></div>
+        </div>
+        <div class="ph-bottom"><span>⌂ 图鉴</span><span>★ 收藏</span><span>◷ 版本</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 扫码 ============ -->
+  <section class="qr-section" id="qr">
+    <div class="qr-glow"></div>
+    <p class="sec-tag">// 开始 USE IT</p>
+    <h2>现在就<span class="accent-word">配到位</span>。</h2>
+    <p class="qr-sub">微信扫一扫，打开「海斗符文小助手」</p>
+    <div class="qr-box" id="qrBox">
+      <!-- 占位二维码 SVG，替换为真实小程序码 -->
+      <svg viewBox="0 0 200 200" class="qr-svg" aria-label="小程序码占位">
+        <rect width="200" height="200" rx="16" fill="#f4f1ea"/>
+        <g fill="#0a0a0c">
+          <path d="M28 28h44v44H28zm10 10v24h24V38zM128 28h44v44h-44zm10 10v24h24V38zM28 128h44v44H28zm10 10v24h24v-24z"/>
+          <rect x="86" y="30" width="10" height="10"/><rect x="104" y="30" width="10" height="10"/><rect x="86" y="48" width="10" height="10"/>
+          <rect x="150" y="90" width="10" height="10"/><rect x="168" y="90" width="10" height="10"/><rect x="150" y="108" width="10" height="10"/>
+          <rect x="40" y="92" width="10" height="10"/><rect x="58" y="92" width="10" height="10"/><rect x="92" y="86" width="12" height="12"/>
+          <rect x="112" y="86" width="12" height="12"/><rect x="92" y="106" width="12" height="12"/><rect x="130" y="130" width="12" height="12"/>
+          <rect x="150" y="146" width="10" height="10"/><rect x="130" y="160" width="12" height="12"/><rect x="160" y="168" width="10" height="10"/>
+          <rect x="86" y="150" width="10" height="10"/><rect x="104" y="160" width="10" height="10"/><rect x="70" y="168" width="12" height="12"/>
+        </g>
+        <circle cx="100" cy="100" r="22" fill="#c9a86a"/><circle cx="100" cy="100" r="15" fill="#f4f1ea"/>
+        <text x="100" y="106" text-anchor="middle" font-size="16" fill="#0a0a0c" font-family="serif">斗</text>
+      </svg>
+    </div>
+    <p class="qr-note">小程序码为占位图，替换为真实码即可上线</p>
+  </section>
+
+  <footer class="foot">
+    <span>海斗符文小助手 · Elementalist Edition</span>
+    <span class="foot-el">✦ <b id="footEl">光</b> 形态</span>
+    <span>Design inspired by MotionSites</span>
+  </footer>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
