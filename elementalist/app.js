@@ -1,142 +1,186 @@
-/* ================= 元素配置 ================= */
-const ELEMENTS = [
-  {id:'light', name:'光',  icon:'✦', rgb:'216,184,120', filter:'none',
-   desc:'光 · 神秘形态', word:'配到位'},
-  {id:'fire',  name:'火',  icon:'🔥', rgb:'236,107,69',  filter:'sepia(.55) saturate(1.7) hue-rotate(-32deg) brightness(1.05)', word:'燃到位'},
-  {id:'water', name:'水',  icon:'💧', rgb:'74,168,224',   filter:'sepia(.5) saturate(1.8) hue-rotate(165deg) brightness(1.02)', word:'润到位'},
-  {id:'ice',   name:'冰',  icon:'❄', rgb:'143,216,232',  filter:'sepia(.35) saturate(1.5) hue-rotate(150deg) brightness(1.12)', word:'冷到位'},
-  {id:'wind',  name:'风',  icon:'🍃', rgb:'127,214,180',  filter:'sepia(.45) saturate(1.5) hue-rotate(95deg) brightness(1.05)', word:'快到位'},
-  {id:'nat',   name:'自然',icon:'🌿', rgb:'143,201,106',  filter:'sepia(.55) saturate(1.6) hue-rotate(52deg) brightness(1.02)', word:'生到位'},
-  {id:'dark',  name:'暗',  icon:'☾', rgb:'166,131,216',   filter:'sepia(.6) saturate(1.8) hue-rotate(235deg) brightness(.92)', word:'暗到位'},
-  {id:'myst',  name:'神秘',icon:'✧', rgb:'224,122,184',   filter:'sepia(.5) saturate(1.7) hue-rotate(290deg) brightness(1.05)', word:'幻到位'}
+/* ============ 10 种官方形态 ============ */
+const FORMS = [
+  {id:'light', name:'光',   en:'LIGHT',   img:'forms/light.webp',
+   title:'一切的开始，<em>本源之光</em>。',
+   desc:'出生时的初始形态。纯净的白金之光，是所有元素演化的起点。',
+   combo:'本源 · 无', color:'#e8d9a0'},
+  {id:'fire',  name:'火',   en:'FIRE',    img:'forms/fire.webp',
+   title:'让符文<em>燃烧</em>起来。',
+   desc:'第一次进化的选择之一。炽烈的橙红烈焰，技能附带爆裂的火焰特效。',
+   combo:'进化 · 一次', color:'#f0793f'},
+  {id:'water', name:'水',   en:'WATER',   img:'forms/water.webp',
+   title:'以<em>水流</em>回应万物。',
+   desc:'第一次进化的选择之一。深邃的蓝绿潮汐，命中时水花四溅。',
+   combo:'进化 · 一次', color:'#4fc3d8'},
+  {id:'wind',  name:'风',   en:'AIR',     img:'forms/wind.webp',
+   title:'乘<em>气流</em>而行。',
+   desc:'第一次进化的选择之一。轻盈的浅蓝气旋，动作迅捷如风。',
+   combo:'进化 · 一次', color:'#bcd8e8'},
+  {id:'nature',name:'自然', en:'NATURE',  img:'forms/nature.webp',
+   title:'让<em>生命</em>缠绕符文。',
+   desc:'第一次进化的选择之一。苍翠的藤蔓与叶片，充满生机的绿色形态。',
+   combo:'进化 · 一次', color:'#9ed45f'},
+  {id:'storm', name:'风暴', en:'STORM',   img:'forms/storm.webp',
+   title:'<em>雷暴</em>在指尖汇聚。',
+   desc:'火 + 风。金色闪电交织的未来科技感，技能伴随电光划过。',
+   combo:'火 + 风', color:'#e8cf78'},
+  {id:'ice',   name:'冰',   en:'ICE',     img:'forms/ice.webp',
+   title:'将战场<em>冻结</em>。',
+   desc:'水 + 风。藏蓝与雾蓝的冰晶菱柱，技能落下时有雪花飘散。',
+   combo:'水 + 风', color:'#8fdcf0'},
+  {id:'magma', name:'熔岩', en:'MAGMA',   img:'forms/magma.webp',
+   title:'从地心涌出的<em>岩浆</em>。',
+   desc:'火 + 自然。暗红与黑的高阶形态，烈焰与岩晶融为一体。',
+   combo:'火 + 自然', color:'#ef5a3c'},
+  {id:'mystic',name:'神秘', en:'MYSTIC',  img:'forms/mystic.webp',
+   title:'<em>秘术</em>如蝶舞纷飞。',
+   desc:'水 + 自然。樱粉与紫罗兰的梦幻形态，技能化作蝴蝶翩翩。',
+   combo:'水 + 自然', color:'#e59ad8'},
+  {id:'dark',  name:'暗',   en:'DARK',    img:'forms/dark.webp',
+   title:'拥抱<em>黑暗</em>的力量。',
+   desc:'水 + 火 或 自然 + 风。暗夜紫的终极形态，虚空能量在法杖中流转。',
+   combo:'水 + 火 / 自然 + 风', color:'#a683d8'}
 ];
 
-/* ================= DOM ================= */
-const body = document.body;
-const row  = document.getElementById('switchRow');
-const figureImg = document.getElementById('figureImg');
-const curELabel = document.getElementById('curELabel');
-const footEl = document.getElementById('footEl');
-const heroWord = document.getElementById('heroWord');
-let current = 0;
-
-/* 生成元素按钮 */
-ELEMENTS.forEach((el,i)=>{
-  const b=document.createElement('button');
-  b.className='el-btn'+(i===0?' active':'');
-  b.style.setProperty('--btn-rgb',el.rgb);
-  b.innerHTML=`<span>${el.icon}</span><small>${el.name}</small>`;
-  b.title=el.desc;
-  b.addEventListener('click',()=>setElement(i));
-  row.appendChild(b);
+/* ============ 注入 10 个形态屏 ============ */
+const scrolly=document.getElementById('scrolly');
+let screensHTML='';
+FORMS.forEach((f,i)=>{
+  screensHTML+=`
+  <section class="form-screen" id="s${i}" data-i="${i}">
+    <div class="form-inner">
+      <div class="form-copy">
+        <div class="form-idx">FORM ${String(i+1).padStart(2,'0')} / 10</div>
+        <div class="form-name"><span>${f.name}</span><span class="en">${f.en}</span></div>
+        <div class="form-title">${f.title}</div>
+        <div class="form-desc">${f.desc}</div>
+        <div class="form-meta"><span><b>${f.combo}</b>元素来源</span><span><b>${f.en}</b>形态代号</span></div>
+      </div>
+      <div class="figure-holder">
+        <div class="figure-halo"></div><div class="figure-ring"></div>
+        <img class="form-figure" src="${f.img}" alt="大元素使 ${f.name} 形态" draggable="false">
+      </div>
+    </div>
+    ${i===0?'<div class="scroll-hint"><span>SCROLL TO TRANSFORM</span><i></i></div>':''}
+  </section>`;
 });
+scrolly.insertAdjacentHTML('afterbegin',screensHTML);
 
-function setElement(i){
-  current=i;
-  const el=ELEMENTS[i];
-  body.className='el-'+el.id;
-  figureImg.style.filter = `drop-shadow(0 30px 60px rgba(0,0,0,.6)) drop-shadow(0 0 40px rgba(${el.rgb},.22)) ${el.filter==='none'?'':el.filter}`;
-  curELabel.textContent=el.name;
-  footEl.textContent=el.name;
-  // 标题文字切换（带小动画）
-  heroWord.style.opacity=0; heroWord.style.transform='translateY(8px)';
-  setTimeout(()=>{ heroWord.textContent=el.word; heroWord.style.opacity=1; heroWord.style.transform='none'; },180);
-  // 按钮状态
-  [...row.children].forEach((c,k)=>c.classList.toggle('active',k===i));
-  // 切换时爆发一圈粒子
-  burst(el.rgb);
+/* ============ 进度点 ============ */
+const progress=document.getElementById('progress');
+FORMS.forEach((f,i)=>{
+  const d=document.createElement('div');
+  d.className='pdot'+(i===0?' active':'');
+  d.dataset.name=f.name; d.title=f.name+' 形态';
+  d.addEventListener('click',()=>document.getElementById('s'+i).scrollIntoView({behavior:'smooth'}));
+  progress.appendChild(d);
+});
+const pdots=[...progress.children];
+const footEl=document.getElementById('footEl');
+
+/* ============ 滚动切换主题 ============ */
+let activeForm=-1;
+function setForm(i){
+  if(i===activeForm)return;
+  activeForm=i;
+  const f=FORMS[i];
+  document.body.className='el-'+f.id;
+  pdots.forEach((d,k)=>d.classList.toggle('active',k===i));
+  footEl.textContent=f.name;
+  burst(f.color);
 }
-heroWord.style.transition='opacity .2s,transform .3s cubic-bezier(.22,1,.36,1),color .8s';
+const screens=[...document.querySelectorAll('.form-screen')];
 
-/* ================= 自定义光标 ================= */
+// 入场动画 observer（只管 .in，不管主题）
+const inIo=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{ if(e.isIntersecting && e.intersectionRatio>0.15) e.target.classList.add('in'); });
+},{threshold:[0.15,0.5]});
+screens.forEach(s=>inIo.observe(s));
+
+// 主题切换：按视口中心最近的屏决定，最稳定
+let ticking=false;
+function onScroll(){
+  if(ticking)return; ticking=true;
+  requestAnimationFrame(()=>{
+    const center=innerHeight/2;
+    let best=0,bestDist=Infinity;
+    screens.forEach((s,i)=>{
+      const r=s.getBoundingClientRect();
+      const d=Math.abs((r.top+r.bottom)/2-center);
+      if(d<bestDist){bestDist=d;best=i;}
+    });
+    // 判断是否在尾部区域（finale/qr）
+    const feat=document.getElementById('features').getBoundingClientRect();
+    if(feat.top<center){
+      pdots.forEach(d=>d.classList.remove('active'));
+      footEl.textContent='十形态';
+      if(activeForm!==-2){ activeForm=-2; document.body.className='el-mystic'; }
+    }else{
+      setForm(best);
+    }
+    ticking=false;
+  });
+}
+addEventListener('scroll',onScroll,{passive:true});
+
+/* ============ 光标 ============ */
 const cursor=document.getElementById('cursor');
-let mouseX=innerWidth/2, mouseY=innerHeight/2, cx=mouseX, cy=mouseY;
-addEventListener('mousemove',e=>{
-  mouseX=e.clientX; mouseY=e.clientY;
-  cursor.style.left=mouseX+'px'; cursor.style.top=mouseY+'px';
-});
-// hover 放大
-document.querySelectorAll('a,button,.el-btn').forEach(el=>{
+addEventListener('mousemove',e=>{ cursor.style.left=e.clientX+'px'; cursor.style.top=e.clientY+'px'; });
+document.querySelectorAll('a,.pdot').forEach(el=>{
   el.addEventListener('mouseenter',()=>cursor.classList.add('big'));
   el.addEventListener('mouseleave',()=>cursor.classList.remove('big'));
 });
-
-/* ================= 立绘视差 ================= */
-const figure=document.getElementById('figure');
 addEventListener('mousemove',e=>{
-  const nx=(e.clientX/innerWidth-.5), ny=(e.clientY/innerHeight-.5);
-  figureImg.style.setProperty('--px',(nx*22)+'px');
-  figureImg.style.setProperty('--py',(ny*14)+'px');
+  const nx=(e.clientX/innerWidth-.5),ny=(e.clientY/innerHeight-.5);
+  screens.forEach(s=>{
+    if(s.classList.contains('in')){
+      const img=s.querySelector('.form-figure');
+      if(img){ img.style.setProperty('--px',(nx*20)+'px'); img.style.setProperty('--py',(ny*12)+'px'); }
+    }
+  });
 });
 
-/* ================= 粒子系统 ================= */
+/* ============ 粒子 ============ */
 const canvas=document.getElementById('particles');
 const ctx=canvas.getContext('2d');
-let W,H,parts=[];
-function resize(){
-  W=canvas.width=innerWidth*devicePixelRatio;
-  H=canvas.height=innerHeight*devicePixelRatio;
-  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
-}
+let W,H,parts=[],bursts=[];
+function resize(){ W=canvas.width=innerWidth*devicePixelRatio; H=canvas.height=innerHeight*devicePixelRatio; ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); }
 function initParts(){
-  const n=Math.min(90,Math.floor(innerWidth/16));
-  parts=Array.from({length:n},()=>({
-    x:Math.random()*innerWidth, y:Math.random()*innerHeight,
-    r:Math.random()*1.6+.4, vy:-(Math.random()*.35+.12),
-    vx:(Math.random()-.5)*.18, a:Math.random()*.5+.2,
-    phase:Math.random()*Math.PI*2, sp:Math.random()*.02+.008
-  }));
+  const n=Math.min(80,Math.floor(innerWidth/18));
+  parts=Array.from({length:n},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:Math.random()*1.5+.4,
+    vy:-(Math.random()*.32+.1),vx:(Math.random()-.5)*.16,a:Math.random()*.5+.2,phase:Math.random()*6.28,sp:Math.random()*.02+.008}));
 }
-function drawParts(t){
+function hexToRgb(hex){const h=hex.replace('#','');return `${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)}`;}
+let curColor='232,217,160';
+function drawParts(){
   ctx.clearRect(0,0,innerWidth,innerHeight);
-  const rgb=ELEMENTS[current].rgb;
   parts.forEach(p=>{
-    p.y+=p.vy; p.x+=p.vx; p.phase+=p.sp;
-    if(p.y<-10){p.y=innerHeight+10;p.x=Math.random()*innerWidth}
-    const twinkle=.55+.45*Math.sin(p.phase);
-    ctx.beginPath();
-    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
-    ctx.fillStyle=`rgba(${rgb},${p.a*twinkle})`;
-    ctx.fill();
+    p.y+=p.vy;p.x+=p.vx;p.phase+=p.sp;
+    if(p.y<-10){p.y=innerHeight+10;p.x=Math.random()*innerWidth;}
+    const tw=.55+.45*Math.sin(p.phase);
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.28);
+    ctx.fillStyle=`rgba(${curColor},${p.a*tw})`;ctx.fill();
   });
+  bursts.forEach(b=>{
+    b.x+=b.vx;b.y+=b.vy;b.vx*=.96;b.vy*=.96;b.life-=.018;
+    if(b.life<=0)return;
+    ctx.beginPath();ctx.arc(b.x,b.y,Math.max(.01,b.r*b.life),0,6.28);
+    ctx.fillStyle=`rgba(${b.rgb},${b.life*.8})`;ctx.fill();
+  });
+  bursts=bursts.filter(b=>b.life>0);
   requestAnimationFrame(drawParts);
 }
-resize(); initParts(); requestAnimationFrame(drawParts);
-addEventListener('resize',()=>{resize();initParts()});
-
-/* 切换时的粒子爆发 */
-let bursts=[];
-function burst(rgb){
-  const x=innerWidth*.62, y=innerHeight*.5;
-  for(let i=0;i<36;i++){
-    const a=Math.random()*Math.PI*2, s=Math.random()*4+1.5;
+function burst(color){
+  curColor=hexToRgb(color);
+  const rgb=curColor,x=innerWidth*.66,y=innerHeight*.5;
+  for(let i=0;i<30;i++){
+    const a=Math.random()*6.28,s=Math.random()*4+1.5;
     bursts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,rgb,r:Math.random()*2+.8});
   }
 }
-/* 在粒子主循环里叠加爆发（用第二个 rAF） */
-function drawBursts(){
-  ctx.save();
-  bursts.forEach(b=>{
-    b.x+=b.vx; b.y+=b.vy; b.vx*=.96; b.vy*=.96; b.life-=.018;
-    if(b.life<=0) return;
-    ctx.beginPath(); ctx.arc(b.x,b.y,Math.max(0.01,b.r*b.life),0,Math.PI*2);
-    ctx.fillStyle=`rgba(${b.rgb},${b.life*.8})`; ctx.fill();
-  });
-  bursts=bursts.filter(b=>b.life>0);
-  ctx.restore();
-  requestAnimationFrame(drawBursts);
-}
-requestAnimationFrame(drawBursts);
-
-/* ================= 滚动渐显 ================= */
-const io=new IntersectionObserver((entries)=>{
-  entries.forEach(e=>{ if(e.isIntersecting){ e.target.style.opacity=1; e.target.style.transform='none'; } });
-},{threshold:.12});
-document.querySelectorAll('.feature-card,.manifesto-inner,.iface-copy,.phone-mock,.qr-section>.sec-tag,.qr-section h2,.qr-box').forEach((el,i)=>{
-  el.style.opacity=0; el.style.transform='translateY(30px)';
-  el.style.transition=`opacity .8s cubic-bezier(.22,1,.36,1) ${(i%3)*.08}s,transform .8s cubic-bezier(.22,1,.36,1) ${(i%3)*.08}s`;
-  io.observe(el);
-});
+resize();initParts();requestAnimationFrame(drawParts);
+addEventListener('resize',()=>{resize();initParts()});
 
 /* 初始化 */
-setElement(0);
+screens[0].classList.add('in');
+onScroll();
