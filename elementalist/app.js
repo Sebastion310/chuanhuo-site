@@ -51,13 +51,13 @@ FORMS.forEach((f,i)=>{
     <div class="form-inner">
       <div class="form-copy">
         <div class="form-idx">FORM ${String(i+1).padStart(2,'0')} / 10</div>
-        <div class="form-name"><span>${f.name}</span><span class="en">${f.en}</span></div>
+        <div class="form-name">${[...f.name].map(c=>`<span class="ch">${c}</span>`).join('')}<span class="en">${f.en}</span></div>
         <div class="form-title">${f.title}</div>
         <div class="form-desc">${f.desc}</div>
         <div class="form-meta"><span><b>${f.combo}</b>元素来源</span><span><b>${f.en}</b>形态代号</span></div>
       </div>
       <div class="figure-holder">
-        <div class="figure-halo"></div><div class="figure-ring"></div>
+        <div class="figure-aurora"></div><div class="figure-halo"></div><div class="figure-ring"></div>
         <img class="form-figure" src="${f.img}" alt="大元素使 ${f.name} 形态" draggable="false">
       </div>
     </div>
@@ -80,14 +80,20 @@ const footEl=document.getElementById('footEl');
 
 /* ============ 滚动切换主题 ============ */
 let activeForm=-1;
+const horizon=document.getElementById('horizon');
+function sweepHorizon(){
+  horizon.classList.remove('sweep');void horizon.offsetWidth;horizon.classList.add('sweep');
+}
 function setForm(i){
   if(i===activeForm)return;
+  const first=activeForm===-1;
   activeForm=i;
   const f=FORMS[i];
   document.body.className='el-'+f.id;
   pdots.forEach((d,k)=>d.classList.toggle('active',k===i));
   footEl.textContent=f.name;
   burst(f.color);
+  if(!first)sweepHorizon();
 }
 const screens=[...document.querySelectorAll('.form-screen')];
 
@@ -125,7 +131,14 @@ addEventListener('scroll',onScroll,{passive:true});
 
 /* ============ 光标 ============ */
 const cursor=document.getElementById('cursor');
-addEventListener('mousemove',e=>{ cursor.style.left=e.clientX+'px'; cursor.style.top=e.clientY+'px'; });
+const mouse={x:-999,y:-999};
+const trails=[];
+addEventListener('mousemove',e=>{
+  cursor.style.left=e.clientX+'px'; cursor.style.top=e.clientY+'px';
+  mouse.x=e.clientX; mouse.y=e.clientY;
+  trails.push({x:e.clientX,y:e.clientY,life:1});
+  if(trails.length>26)trails.shift();
+});
 document.querySelectorAll('a,.pdot').forEach(el=>{
   el.addEventListener('mouseenter',()=>cursor.classList.add('big'));
   el.addEventListener('mouseleave',()=>cursor.classList.remove('big'));
@@ -168,7 +181,44 @@ function drawParts(){
     ctx.fillStyle=`rgba(${b.rgb},${b.life*.8})`;ctx.fill();
   });
   bursts=bursts.filter(b=>b.life>0);
-  requestAnimationFrame(drawParts);
+  // 光标拖尾（灵感：premotio Trails）
+  trails.forEach(t=>{
+    t.life-=.045;
+    if(t.life<=0)return;
+    ctx.beginPath();ctx.arc(t.x,t.y,2.2*t.life,0,6.28);
+    ctx.fillStyle=`rgba(${curColor},${t.life*.5})`;ctx.fill();
+  });
+  for(let i=trails.length-1;i>=0;i--) if(trails[i].life<=0) trails.splice(i,1);
+}
+
+/* ============ 点阵流场背景（灵感：dotforge 波干涉/同心脉冲） ============ */
+const dotCanvas=document.getElementById('dotfield');
+const dctx=dotCanvas.getContext('2d');
+function dresize(){dotCanvas.width=innerWidth*devicePixelRatio;dotCanvas.height=innerHeight*devicePixelRatio;
+  dctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);}
+function drawDots(t){
+  dctx.clearRect(0,0,innerWidth,innerHeight);
+  const sp=30, cx=innerWidth*.66, cy=innerHeight*.48, ph=scrollY*.002;
+  for(let x=sp/2;x<innerWidth;x+=sp){
+    for(let y=sp/2;y<innerHeight;y+=sp){
+      const wave=Math.sin(x*.008+t*.7+ph)+Math.cos(y*.009-t*.5);
+      const d=Math.hypot(x-cx,y-cy);
+      const pulse=Math.sin(d*.014-t*1.6)*Math.exp(-d/(innerWidth*.42));
+      let a=.028+wave*.02+pulse*.14;
+      const dm=Math.hypot(x-mouse.x,y-mouse.y);
+      if(dm<160) a+=.28*(1-dm/160);
+      if(a<=.045) continue;
+      if(a>.5)a=.5;
+      dctx.fillStyle=`rgba(${curColor},${a.toFixed(3)})`;
+      dctx.fillRect(x-1,y-1,2,2);
+    }
+  }
+}
+function frame(ts){
+  const t=ts/1000;
+  drawParts();
+  drawDots(t);
+  requestAnimationFrame(frame);
 }
 function burst(color){
   curColor=hexToRgb(color);
@@ -178,8 +228,8 @@ function burst(color){
     bursts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,rgb,r:Math.random()*2+.8});
   }
 }
-resize();initParts();requestAnimationFrame(drawParts);
-addEventListener('resize',()=>{resize();initParts()});
+resize();dresize();initParts();requestAnimationFrame(frame);
+addEventListener('resize',()=>{resize();dresize();initParts()});
 
 /* 初始化 */
 screens[0].classList.add('in');

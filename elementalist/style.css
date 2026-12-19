@@ -31,6 +31,14 @@ a{color:inherit;text-decoration:none;cursor:none}
     radial-gradient(ellipse 50% 50% at 20% 80%,var(--glow-b),transparent 70%);
   transition:background 1.2s var(--ease)}
 #particles{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;opacity:.7}
+#dotfield{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+/* 发光地平线转场（灵感：vibrant.design Glowing Horizon） */
+.horizon{position:fixed;left:0;right:0;top:58%;height:2px;z-index:3;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(var(--accent-rgb),.9) 35%,var(--accent2) 50%,rgba(var(--accent-rgb),.9) 65%,transparent);
+  box-shadow:0 0 24px rgba(var(--accent-rgb),.8),0 0 64px rgba(var(--accent-rgb),.45);
+  transform:scaleX(0);opacity:0}
+.horizon.sweep{animation:hzSweep .95s cubic-bezier(.3,1,.4,1) forwards}
+@keyframes hzSweep{0%{transform:scaleX(0);opacity:0}30%{opacity:1}100%{transform:scaleX(1);opacity:0}}
 .grain{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.045;mix-blend-mode:overlay;
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>")}
 .vignette{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 42%,rgba(0,0,0,.6) 100%)}
@@ -75,6 +83,11 @@ a{color:inherit;text-decoration:none;cursor:none}
 .form-idx{font-family:var(--serif);font-size:13px;letter-spacing:.3em;color:var(--accent);margin-bottom:22px;display:flex;align-items:center;gap:14px;transition:color 1s var(--ease)}
 .form-idx::before{content:"";width:34px;height:1px;background:var(--accent);transition:background 1s var(--ease)}
 .form-name{font-family:var(--serif);font-weight:500;font-size:clamp(80px,12vw,190px);line-height:.86;letter-spacing:-.02em;display:flex;align-items:baseline;gap:16px}
+.form-name .ch{display:inline-block;opacity:0;transform:translateY(.45em) rotate(5deg) scale(.9);
+  transition:opacity .7s var(--ease),transform .85s cubic-bezier(.3,1.4,.44,1)}
+.form-screen.in .form-name .ch{opacity:1;transform:none}
+.form-screen.in .form-name .ch:nth-child(2){transition-delay:.13s}
+.form-screen.in .form-name .ch:nth-child(3){transition-delay:.26s}
 .form-name .en{font-size:clamp(20px,2.6vw,40px);font-style:italic;font-weight:300;color:var(--accent);letter-spacing:.02em;transition:color 1s var(--ease)}
 .form-title{margin-top:26px;font-size:clamp(22px,2.6vw,34px);font-weight:500;letter-spacing:.02em;line-height:1.4}
 .form-title em{color:var(--accent);font-style:normal;transition:color 1s var(--ease)}
@@ -84,6 +97,12 @@ a{color:inherit;text-decoration:none;cursor:none}
 
 /* 立绘 */
 .figure-holder{position:relative;height:min(84vh,820px);display:flex;align-items:center;justify-content:center}
+/* 极光渐变光晕（灵感：vibrant.design Iridescent Bloom） */
+.figure-aurora{position:absolute;z-index:0;left:50%;top:50%;width:120%;height:120%;transform:translate(-50%,-50%);
+  border-radius:50%;filter:blur(58px);opacity:.5;mix-blend-mode:screen;
+  background:conic-gradient(from 0deg,rgba(var(--accent-rgb),.4),transparent 22%,rgba(var(--accent-rgb),.24) 42%,transparent 58%,rgba(var(--accent-rgb),.34) 78%,transparent);
+  animation:auroraSpin 26s linear infinite}
+@keyframes auroraSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
 .form-figure{position:relative;z-index:3;height:100%;width:auto;max-width:none;object-fit:contain;
   filter:drop-shadow(0 30px 60px rgba(0,0,0,.6)) drop-shadow(0 0 45px rgba(var(--accent-rgb),.28));
   transition:filter 1.2s var(--ease),transform .9s var(--ease);transform:translate3d(var(--px,0px),var(--py,0px),0);will-change:transform}
@@ -95,9 +114,9 @@ a{color:inherit;text-decoration:none;cursor:none}
 .figure-ring::before{content:"";position:absolute;inset:8%;border:1px dashed rgba(var(--accent-rgb),.18);border-radius:50%}
 @keyframes ringspin{to{transform:translate(-50%,-50%) rotate(360deg)}}
 
-/* 入场动画 */
-.form-screen .form-copy>*,.form-screen .figure-holder{opacity:0;transform:translateY(36px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
-.form-screen .figure-holder{transform:translateY(50px) scale(.96)}
+/* 入场动画（spring 弹性缓动，灵感：dialkit spring presets） */
+.form-screen .form-copy>*,.form-screen .figure-holder{opacity:0;transform:translateY(36px);transition:opacity .9s var(--ease),transform .9s cubic-bezier(.3,1.28,.44,1)}
+.form-screen .figure-holder{transform:translateY(50px) scale(.94);transition:opacity 1s var(--ease),transform 1.15s cubic-bezier(.26,1.36,.44,1)}
 .form-screen.in .form-copy>*{opacity:1;transform:none}
 .form-screen.in .form-copy>*:nth-child(1){transition-delay:.05s}
 .form-screen.in .form-copy>*:nth-child(2){transition-delay:.12s}
